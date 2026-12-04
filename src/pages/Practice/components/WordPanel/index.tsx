@@ -167,6 +167,16 @@ export default function WordPanel() {
     setWordRenderKey((renderKey) => renderKey + 1)
   }, [])
 
+  const finishChapter = useCallback(() => {
+    dispatch({ type: PracticeActionType.FINISH_CHAPTER })
+    if (isReviewMode) {
+      setReviewSession((session) => ({
+        ...session,
+        reviewRecord: session.reviewRecord ? { ...session.reviewRecord, isFinished: true } : undefined,
+      }))
+    }
+  }, [dispatch, isReviewMode, setReviewSession])
+
   const completeCurrentWord = useCallback(() => {
     if (state.chapterData.index < state.chapterData.words.length - 1 || repetitionIndex < loopWordTimes - 1) {
       // 用户完成当前单词
@@ -189,13 +199,7 @@ export default function WordPanel() {
       }
     } else {
       // 用户完成当前章节
-      dispatch({ type: PracticeActionType.FINISH_CHAPTER })
-      if (isReviewMode) {
-        setReviewSession((session) => ({
-          ...session,
-          reviewRecord: session.reviewRecord ? { ...session.reviewRecord, isFinished: true } : undefined,
-        }))
-      }
+      finishChapter()
     }
   }, [
     state.chapterData.index,
@@ -206,6 +210,7 @@ export default function WordPanel() {
     refreshWordExercise,
     isReviewMode,
     setReviewSession,
+    finishChapter,
   ])
 
   const moveToWord = useCallback(
@@ -224,14 +229,15 @@ export default function WordPanel() {
 
       if (direction === 'next') {
         if (currentIndex >= totalWords - 1) {
-          showToast('已是当前章节最后一个单词')
+          // 最后一个单词再往后翻就直接看章节总结
+          finishChapter()
           return
         }
         setRepetitionIndex(0)
         dispatch({ type: PracticeActionType.SKIP_2_WORD_INDEX, newIndex: nextWordIndex })
       }
     },
-    [dispatch, nextWordIndex, previousWordIndex, showToast, state.chapterData.index, state.chapterData.words.length],
+    [dispatch, finishChapter, nextWordIndex, previousWordIndex, showToast, state.chapterData.index, state.chapterData.words.length],
   )
 
   useHotkeyAction('prevWord', () => moveToWord('prev'))
