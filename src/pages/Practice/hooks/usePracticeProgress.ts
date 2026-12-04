@@ -147,7 +147,8 @@ export function usePersistPracticeProgress(state: PracticeSessionState, words: W
     if (isReviewMode || words.length === 0 || !isCurrentWordList) return
 
     const targetChapter = currentChapter
-    const targetIndex = state.chapterData.index
+    // 章节已完成时记录整章词数，章节列表才会显示为已完成。
+    const targetIndex = state.isFinished ? words.length : state.chapterData.index
 
     const saveKey = `${currentDictId}:${isDictationMode ? 'dictation' : 'learn'}`
     const lastSaved = lastSavedRef.current
