@@ -10,6 +10,8 @@ import { getDictionaryChapter, getDictionaryChapterCount } from '@/utils'
 import type { ReviewRecord } from '@/utils/db/record'
 import { defaultHotkeysConfig, migrateHotkeysConfigStorage, normalizeHotkeysConfig } from '@/utils/hotkeys'
 import type { HotkeysConfig } from '@/utils/hotkeys'
+import { learnProgressStorage, progressStorage } from '@/utils/learnProgress'
+import type { DictProgressMap } from '@/utils/learnProgress'
 import type { MasteryRound } from '@/utils/masteryRound'
 import { createWordbookDictionary } from '@/utils/wordbook'
 import { atom } from 'jotai'
@@ -149,47 +151,9 @@ export const wordStatsAtom = atomWithStorage<Record<string, WordStatItem>>('word
 /** 当前字典章节的默写轮次状态，用于刷新后避免重复计入同一结果。 */
 export const masteryRoundsAtom = atomWithStorage<Record<string, MasteryRound>>('masteryRounds', {}, undefined, { getOnInit: true })
 
-type DictProgressItem = {
-  chapter: number
-  index: number
-}
+export type { ChapterProgressMap, DictProgressItem, DictProgressMap } from '@/utils/learnProgress'
 
-export type DictProgressMap = Record<string, DictProgressItem>
-
-const getStoredLearnProgress = (): DictProgressMap => {
-  try {
-    const stored = window.localStorage.getItem('learnProgress')
-    if (stored) return JSON.parse(stored)
-
-    const oldDictProgress = window.localStorage.getItem('dictProgress')
-    if (oldDictProgress) {
-      const parsed = JSON.parse(oldDictProgress)
-      const migrated: DictProgressMap = {}
-      for (const [id, val] of Object.entries(parsed)) {
-        const item = val as { lastChapter?: number; chapters?: Record<number, number> }
-        const lastChapter = item?.lastChapter ?? 0
-        const index = item?.chapters?.[lastChapter] ?? 0
-        migrated[id] = { chapter: lastChapter, index }
-      }
-      return migrated
-    }
-  } catch (e) {
-    console.error(e)
-  }
-  return {}
-}
-
-const getStoredDictationProgress = (): DictProgressMap => {
-  try {
-    const stored = window.localStorage.getItem('dictationProgress')
-    if (stored) return JSON.parse(stored)
-  } catch (e) {
-    console.error(e)
-  }
-  return {}
-}
-
-export const learnProgressAtom = atomWithStorage<DictProgressMap>('learnProgress', getStoredLearnProgress())
-export const dictationProgressAtom = atomWithStorage<DictProgressMap>('dictationProgress', getStoredDictationProgress())
+export const learnProgressAtom = atomWithStorage<DictProgressMap>('learnProgress', {}, learnProgressStorage, { getOnInit: true })
+export const dictationProgressAtom = atomWithStorage<DictProgressMap>('dictationProgress', {}, progressStorage, { getOnInit: true })
 
 export const isZenModeAtom = atomWithStorage('isZenMode', false)

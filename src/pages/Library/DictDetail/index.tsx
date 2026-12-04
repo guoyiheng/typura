@@ -18,6 +18,7 @@ import {
 } from '@/store'
 import type { Dictionary } from '@/typings'
 import { getDictionaryChapterCount } from '@/utils'
+import { getChapterProgress, withChapterProgress } from '@/utils/learnProgress'
 import range from '@/utils/range'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { BookOpenText, LibraryBig, ListChecks, RotateCcw } from 'lucide-react'
@@ -40,6 +41,8 @@ export default function DictionaryDetail({ dictionary }: { dictionary: Dictionar
   const savedProgress = (isDictationMode ? dictationProgress : learnProgress)[dictionary.id]
   const [activeTab, setActiveTab] = useState<LibraryTab>(LibraryTab.Chapters)
   const setReviewMode = useSetAtom(reviewModeInfoAtom)
+  const setLearnProgress = useSetAtom(learnProgressAtom)
+  const setDictationProgress = useSetAtom(dictationProgressAtom)
   const navigate = useNavigate()
   const { deleteWordRecord } = useDeleteWordRecord()
   const [refreshToken, setRefreshToken] = useState(false)
@@ -80,10 +83,29 @@ export default function DictionaryDetail({ dictionary }: { dictionary: Dictionar
     (chapterIndex: number) => {
       setActiveDictionaryId(dictionary.id)
       setActiveChapter(chapterIndex)
+      // 记住最近选的章节，同时保留该章自己的学习位置。
+      const setProgress = isDictationMode ? setDictationProgress : setLearnProgress
+      setProgress((current) => ({
+        ...current,
+        [dictionary.id]: withChapterProgress(
+          current[dictionary.id],
+          chapterIndex,
+          getChapterProgress(current[dictionary.id], chapterIndex),
+        ),
+      }))
       setReviewMode((current) => ({ ...current, isReviewMode: false }))
       navigate('/')
     },
-    [dictionary.id, navigate, setActiveChapter, setActiveDictionaryId, setReviewMode],
+    [
+      dictionary.id,
+      isDictationMode,
+      navigate,
+      setActiveChapter,
+      setActiveDictionaryId,
+      setDictationProgress,
+      setLearnProgress,
+      setReviewMode,
+    ],
   )
 
   return (

@@ -51,6 +51,7 @@ import { useSaveChapterRecord } from '@/utils/db'
 import { emitHotkeyAction, useHotkeyAction } from '@/utils/hotkeyBus'
 import type { HotkeyAction } from '@/utils/hotkeyBus'
 import { eventMatchesShortcut, formatShortcut, isEditableHotkeyTarget, isHotkeyRecorderEvent } from '@/utils/hotkeys'
+import { getChapterProgress } from '@/utils/learnProgress'
 import { MASTERY_ANSWER_EXPOSED_EVENT } from '@/utils/mastery'
 import { createWordbookEntry, getDictionaryWordLocation, getWordbookChapterCount } from '@/utils/wordbook'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
@@ -247,7 +248,7 @@ const PracticePage: React.FC = () => {
           )
         : undefined
       const targetChapter = targetLocation?.chapter ?? savedChapter
-      const targetIndex = targetLocation ? targetLocation.wordIndex : (savedProgress?.index ?? 0)
+      const targetIndex = targetLocation ? targetLocation.wordIndex : getChapterProgress(savedProgress, savedChapter)
 
       if (isReviewMode) setReviewModeInfo({ isReviewMode: false, reviewRecord: undefined })
       setCurrentDictId(WORDBOOK_DICT_ID)

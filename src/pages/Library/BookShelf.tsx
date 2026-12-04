@@ -4,6 +4,8 @@ import { books } from '@/resources/books'
 import { currentChapterAtom, currentDictIdAtom, learnProgressAtom, reviewModeInfoAtom, wordDictationConfigAtom } from '@/store'
 import type { Dictionary } from '@/typings'
 import { getDictionaryChapter } from '@/utils'
+import { getChapterProgress, withChapterProgress } from '@/utils/learnProgress'
+import type { DictProgressItem } from '@/utils/learnProgress'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { ArrowUpRight, BookOpenText, Check, CircleDot } from 'lucide-react'
 import { useCallback } from 'react'
@@ -23,18 +25,18 @@ function BookDetail({ book }: { book: Dictionary }) {
 
   const openChapter = useCallback(
     (chapterIndex: number) => {
-      const resumeIndex = progress?.chapter === chapterIndex ? progress.index : 0
+      const resumeIndex = getChapterProgress(progress, chapterIndex)
       setActiveResourceId(book.id)
       setActiveChapter(chapterIndex)
       setLearnProgress((current) => ({
         ...current,
-        [book.id]: { chapter: chapterIndex, index: resumeIndex },
+        [book.id]: withChapterProgress(current[book.id], chapterIndex, resumeIndex),
       }))
       setReviewMode((current) => ({ ...current, isReviewMode: false }))
       setDictation((current) => ({ ...current, isOpen: false, openBy: 'user' }))
       navigate('/')
     },
-    [book.id, navigate, progress?.chapter, progress?.index, setActiveChapter, setActiveResourceId, setDictation, setLearnProgress, setReviewMode],
+    [book.id, navigate, progress, setActiveChapter, setActiveResourceId, setDictation, setLearnProgress, setReviewMode],
   )
 
   return (
@@ -83,9 +85,8 @@ function BookDetail({ book }: { book: Dictionary }) {
         <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
           {book.chapters?.map((chapter, index) => {
             const chapterInfo = getDictionaryChapter(book, index)
-            const savedIndex =
-              index < (progress?.chapter ?? 0) ? (chapterInfo?.wordCount ?? 0) : index === progress?.chapter ? progress.index : 0
-            const isComplete = savedIndex >= (chapterInfo?.wordCount ?? 0)
+            const savedIndex = getChapterProgress(progress, index)
+            const isComplete = savedIndex >= (chapterInfo?.wordCount ?? 0) && (chapterInfo?.wordCount ?? 0) > 0
             const isCurrent = selectedChapter === index
 
             return (
@@ -125,6 +126,16 @@ function BookDetail({ book }: { book: Dictionary }) {
   )
 }
 
+function countCompletedChapters(book: Dictionary, progress: DictProgressItem | undefined) {
+  let completedChapters = 0
+  for (let index = 0; index < book.chapterCount; index += 1) {
+    const chapterInfo = getDictionaryChapter(book, index)
+    if (!chapterInfo || chapterInfo.wordCount <= 0) continue
+    if (getChapterProgress(progress, index) >= chapterInfo.wordCount) completedChapters += 1
+  }
+  return completedChapters
+}
+
 export function BookShelf() {
   const activeResourceId = useAtomValue(currentDictIdAtom)
   const progressMap = useAtomValue(learnProgressAtom)
@@ -147,7 +158,7 @@ export function BookShelf() {
         {books.map((book) => {
           const isActive = activeResourceId === book.id
           const progress = progressMap[book.id]
-          const completedChapters = progress?.chapter ?? 0
+          const completedChapters = countCompletedChapters(book, progress)
           const progressPercent = Math.min(100, Math.round((completedChapters / book.chapterCount) * 100))
 
           return (

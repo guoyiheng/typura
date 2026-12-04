@@ -9,11 +9,12 @@ import {
   wordDictationConfigAtom,
 } from '@/store'
 import { getDictionaryChapter, hasDictionaryPresetChapters } from '@/utils'
+import { getChapterProgress, withChapterProgress } from '@/utils/learnProgress'
 import range from '@/utils/range'
 import { Listbox, Transition } from '@headlessui/react'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { Check, Search } from 'lucide-react'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
 export const DictChapterButton = () => {
@@ -28,8 +29,8 @@ export const DictChapterButton = () => {
   const learnProgress = useAtomValue(learnProgressAtom)
   const dictationProgress = useAtomValue(dictationProgressAtom)
   const activeProgress = (isDictationMode ? dictationProgress : learnProgress)[currentDictInfo.id]
-  const currentSavedChapter = activeProgress?.chapter ?? 0
-  const currentSavedIndex = activeProgress?.index ?? 0
+  const setLearnProgress = useSetAtom(learnProgressAtom)
+  const setDictationProgress = useSetAtom(dictationProgressAtom)
   const [searchQuery, setSearchQuery] = useState('')
   const hasPresetChapters = hasDictionaryPresetChapters(currentDictInfo)
   const currentChapterInfo = getDictionaryChapter(currentDictInfo, currentChapter, chapterLength)
@@ -42,6 +43,23 @@ export const DictChapterButton = () => {
       event.preventDefault()
     }
   }
+
+  const changeChapter = useCallback(
+    (chapterIndex: number) => {
+      setCurrentChapter(chapterIndex)
+      // 记住最近选的章节，同时保留该章自己的学习位置。
+      const setProgress = isDictationMode ? setDictationProgress : setLearnProgress
+      setProgress((current) => ({
+        ...current,
+        [currentDictInfo.id]: withChapterProgress(
+          current[currentDictInfo.id],
+          chapterIndex,
+          getChapterProgress(current[currentDictInfo.id], chapterIndex),
+        ),
+      }))
+    },
+    [currentDictInfo.id, isDictationMode, setCurrentChapter, setDictationProgress, setLearnProgress],
+  )
 
   // 按需窗口切片渲染，防止章节过多时 DOM 节点过大造成卡顿
   const visibleChapterIndices = useMemo(() => {
@@ -77,7 +95,7 @@ export const DictChapterButton = () => {
       </Tooltip>
       {!isReviewMode && (
         <Tooltip content="章节切换" placement="bottom">
-          <Listbox as="div" value={currentChapter} onChange={setCurrentChapter} className="relative shrink-0">
+          <Listbox as="div" value={currentChapter} onChange={changeChapter} className="relative shrink-0">
             <Listbox.Button
               onKeyDown={handleKeyDown}
               className="inline-flex min-h-9 max-w-48 min-w-0 shrink-0 items-center rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-[var(--ink)] transition-colors hover:bg-[var(--surface-soft)] focus-visible:outline-none sm:max-w-72 md:max-w-none"
@@ -109,14 +127,7 @@ export const DictChapterButton = () => {
                     const chapter = getDictionaryChapter(currentDictInfo, index, chapterLength)
                     if (!chapter) return null
                     const chapterWordCount = chapter.wordCount
-                    let savedWordIndex = 0
-                    if (index < currentSavedChapter) {
-                      savedWordIndex = chapterWordCount
-                    } else if (index === currentSavedChapter) {
-                      savedWordIndex = currentSavedIndex
-                    } else {
-                      savedWordIndex = 0
-                    }
+                    const savedWordIndex = getChapterProgress(activeProgress, index)
                     return (
                       <Listbox.Option key={index} value={index}>
                         {({ selected }) => (

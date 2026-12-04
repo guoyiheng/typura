@@ -3,6 +3,7 @@ import useIntersectionObserver from '@/hooks/useIntersectionObserver'
 import { idDictionaryMap } from '@/resources/dictionary'
 import { chapterLengthAtom, dictationProgressAtom, learnProgressAtom, wordDictationConfigAtom } from '@/store'
 import { getDictionaryChapter, hasDictionaryPresetChapters } from '@/utils'
+import { getChapterProgress } from '@/utils/learnProgress'
 import { useAtomValue } from 'jotai'
 import { Check, CircleDot } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -29,24 +30,15 @@ export default function Chapter({
   const learnProgress = useAtomValue(learnProgressAtom)
   const dictationProgress = useAtomValue(dictationProgressAtom)
   const activeProgress = (isDictationMode ? dictationProgress : learnProgress)[dictID]
-  const currentSavedChapter = activeProgress?.chapter ?? 0
-  const currentSavedIndex = activeProgress?.index ?? 0
 
   const dict = idDictionaryMap[dictID]
   const chapter = dict ? getDictionaryChapter(dict, index, chapterLength) : undefined
   const hasPresetChapters = dict ? hasDictionaryPresetChapters(dict) : false
   const chapterWordCount = chapter?.wordCount ?? 0
   const chapterTitle = chapter && hasPresetChapters ? chapter.name : `第 ${index + 1} 章`
-  let savedWordIndex = 0
-  if (index < currentSavedChapter) {
-    savedWordIndex = chapterWordCount
-  } else if (index === currentSavedChapter) {
-    savedWordIndex = currentSavedIndex
-  } else {
-    savedWordIndex = 0
-  }
+  const savedWordIndex = getChapterProgress(activeProgress, index)
 
-  const isComplete = savedWordIndex >= chapterWordCount
+  const isComplete = chapterWordCount > 0 && savedWordIndex >= chapterWordCount
   const isInProgress = savedWordIndex > 0 && !isComplete
   const statusLabel = isComplete ? '已完成' : isInProgress ? '进行中' : '未开始'
   const exerciseLabel = chapterStatus

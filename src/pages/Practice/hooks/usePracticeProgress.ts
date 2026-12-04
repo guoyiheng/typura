@@ -13,6 +13,7 @@ import {
 } from '@/store'
 import type { WordWithIndex } from '@/typings'
 import { markProgressUpdated } from '@/utils/db/progress-sync'
+import { getChapterProgress, withChapterProgress } from '@/utils/learnProgress'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { useEffect, useRef } from 'react'
 
@@ -78,10 +79,10 @@ export function useRestorePracticeProgress({
     }
 
     const savedChapter = (currentProgress?.chapter ?? 0) % Math.max(currentDictionary.chapterCount, 1)
-    const savedIndex = currentProgress?.index ?? 0
+    const chapterSavedIndex = getChapterProgress(currentProgress, currentChapter)
 
-    // 如果存的章节与当前章节不同，并且刚加载/切换模式，将 currentChapter 修正为 savedChapter
-    if (currentChapter !== savedChapter && !initializedRef.current) {
+    // 首次加载时，如果当前章节没有任何记录，就回到最近学习的章节恢复进度。
+    if (currentChapter !== savedChapter && chapterSavedIndex === 0 && !initializedRef.current) {
       setCurrentChapter(savedChapter)
       return
     }
@@ -94,7 +95,7 @@ export function useRestorePracticeProgress({
       return
     }
 
-    const initialIndex = !hasRestarted && currentChapter === savedChapter ? savedIndex : 0
+    const initialIndex = hasRestarted ? 0 : chapterSavedIndex
 
     dispatch({
       type: ActionType.SETUP_CHAPTER,
@@ -155,14 +156,13 @@ export function usePersistPracticeProgress(state: PracticeSessionState, words: W
     const setter = isDictationMode ? setDictationProgress : setLearnProgress
     setter((previous) => {
       const prevItem = previous[currentDictId]
-      if (prevItem?.chapter === targetChapter && prevItem?.index === targetIndex) return previous
+      if (prevItem?.chapters && prevItem.chapter === targetChapter && getChapterProgress(prevItem, targetChapter) === targetIndex) {
+        return previous
+      }
 
       return {
         ...previous,
-        [currentDictId]: {
-          chapter: targetChapter,
-          index: targetIndex,
-        },
+        [currentDictId]: withChapterProgress(prevItem, targetChapter, targetIndex),
       }
     })
 

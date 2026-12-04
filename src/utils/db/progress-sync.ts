@@ -1,6 +1,7 @@
 import { db } from '.'
 import type { ProgressSnapshot } from './data-export'
 import { applyProgressSnapshot, createProgressSnapshot, parseProgressSnapshot } from './data-export'
+import { hasProgressPosition, normalizeProgressMap } from '@/utils/learnProgress'
 import { decideProgressSync } from '@/utils/progressSync'
 
 const LOCAL_UPDATED_AT_KEY = 'progressUpdatedAt'
@@ -73,12 +74,8 @@ function readStoredValue(key: string): unknown {
 export async function hasMeaningfulLocalProgress(): Promise<boolean> {
   try {
     for (const key of PROGRESS_MAP_KEYS) {
-      const value = readStoredValue(key)
-      if (!value || typeof value !== 'object') continue
-      const hasPosition = Object.values(value as Record<string, { chapter?: number; index?: number } | undefined>).some(
-        (item) => (item?.chapter ?? 0) > 0 || (item?.index ?? 0) > 0,
-      )
-      if (hasPosition) return true
+      const map = normalizeProgressMap(readStoredValue(key))
+      if (Object.values(map).some(hasProgressPosition)) return true
     }
 
     const wordStats = readStoredValue(WORD_STATS_KEY)
