@@ -181,6 +181,9 @@ export default function Setting({ open, onOpenChange }: { open: boolean; onOpenC
   const [pronunciation, setPronunciation] = useAtom(pronunciationConfigAtom)
   const [keySounds, setKeySounds] = useAtom(keySoundsConfigAtom)
   const [feedbackSounds, setFeedbackSounds] = useAtom(hintSoundsConfigAtom)
+  const pronunciationVolumePercent = Math.round(pronunciation.volume * 100)
+  const keySoundVolumePercent = Math.round(keySounds.volume * 100)
+  const feedbackSoundVolumePercent = Math.round(feedbackSounds.volume * 100)
 
   // Data Reset & Sync State
   const [syncPassphrase, setSyncPassphrase] = useAtom(syncPassphraseAtom)
@@ -613,10 +616,10 @@ export default function Setting({ open, onOpenChange }: { open: boolean; onOpenC
                 <div className={styles.settingList}>
                   <SoundSlider
                     label="发音音量"
-                    value={pronunciation.volume * 100}
-                    valueLabel={`${Math.floor(pronunciation.volume * 100)}%`}
+                    value={pronunciationVolumePercent}
+                    valueLabel={`${pronunciationVolumePercent}%`}
                     max={100}
-                    step={10}
+                    step={1}
                     onChange={setWordVolume}
                   />
                   <SoundSlider
@@ -676,11 +679,11 @@ export default function Setting({ open, onOpenChange }: { open: boolean; onOpenC
                   />
                   <SoundSlider
                     label="按键音量"
-                    value={keySounds.volume * 100}
-                    valueLabel={`${Math.floor(keySounds.volume * 100)}%`}
+                    value={keySoundVolumePercent}
+                    valueLabel={`${keySoundVolumePercent}%`}
                     min={1}
                     max={100}
-                    step={10}
+                    step={1}
                     onChange={setKeySoundVolume}
                     disabled={!keySounds.isOpen}
                   />
@@ -741,11 +744,11 @@ export default function Setting({ open, onOpenChange }: { open: boolean; onOpenC
                   />
                   <SoundSlider
                     label="提示音量"
-                    value={feedbackSounds.volume * 100}
-                    valueLabel={`${Math.floor(feedbackSounds.volume * 100)}%`}
+                    value={feedbackSoundVolumePercent}
+                    valueLabel={`${feedbackSoundVolumePercent}%`}
                     min={1}
                     max={100}
-                    step={10}
+                    step={1}
                     onChange={setFeedbackSoundVolume}
                     disabled={!feedbackSounds.isOpen}
                   />
